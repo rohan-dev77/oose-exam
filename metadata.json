@@ -1,0 +1,8 @@
+{
+  "name": "AccessWay: Accessibility Locator & Navigator",
+  "description": "A comprehensive navigation and locator system for disabled users, providing detailed accessibility information, voice-guided assistance, and indoor navigation paths.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone"
+  ]
+}

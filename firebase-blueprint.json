@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "Place": {
+      "title": "Place",
+      "description": "A location with accessibility features.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the place." },
+        "address": { "type": "string", "description": "Physical address." },
+        "category": { "type": "string", "description": "Type of place (e.g., Mall, Hospital)." },
+        "coordinates": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          },
+          "required": ["lat", "lng"]
+        },
+        "accessibilityFeatures": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of features like 'ramp', 'lift', 'accessible_washroom'."
+        },
+        "indoorFeatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "type": { "type": "string" },
+              "coordinates": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" }
+                },
+                "required": ["x", "y"]
+              }
+            }
+          }
+        },
+        "rating": { "type": "number", "description": "Average accessibility rating." }
+      },
+      "required": ["name", "coordinates", "accessibilityFeatures"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "User feedback on a place's accessibility.",
+      "type": "object",
+      "properties": {
+        "placeId": { "type": "string" },
+        "userId": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["placeId", "userId", "rating"]
+    },
+    "Issue": {
+      "title": "Issue",
+      "description": "Reported issue with accessibility features.",
+      "type": "object",
+      "properties": {
+        "placeId": { "type": "string" },
+        "userId": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["placeId", "userId", "description", "status"]
+    }
+  },
+  "firestore": {
+    "/places": {
+      "schema": "Place",
+      "description": "Collection of accessible places."
+    },
+    "/places/{placeId}/feedback": {
+      "schema": "Feedback",
+      "description": "Feedback for a specific place."
+    },
+    "/places/{placeId}/issues": {
+      "schema": "Issue",
+      "description": "Issues reported for a specific place."
+    }
+  }
+}

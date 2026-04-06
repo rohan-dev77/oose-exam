@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: places
+    // Fields:
+    //   - name: string (required)
+    //   - address: string
+    //   - category: string
+    //   - coordinates: map { lat: number, lng: number } (required)
+    //   - accessibilityFeatures: list<string> (required)
+    //   - indoorFeatures: list<map>
+    //   - rating: number
+    //
+    // Collection: places/{placeId}/feedback
+    // Fields:
+    //   - placeId: string (required)
+    //   - userId: string (required)
+    //   - rating: number (required)
+    //   - comment: string
+    //   - timestamp: timestamp
+    //
+    // Collection: places/{placeId}/issues
+    // Fields:
+    //   - placeId: string (required)
+    //   - userId: string (required)
+    //   - description: string (required)
+    //   - status: string (required, enum: ['open', 'resolved'])
+    //   - timestamp: timestamp
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidPlace(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.coordinates.lat is number && data.coordinates.lng is number &&
+             data.accessibilityFeatures is list;
+    }
+
+    function isValidFeedback(data) {
+      return data.placeId is string &&
+             data.userId == request.auth.uid &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5;
+    }
+
+    function isValidIssue(data) {
+      return data.placeId is string &&
+             data.userId == request.auth.uid &&
+             data.description is string && data.description.size() > 0 &&
+             data.status in ['open', 'resolved'];
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "rohanrooswelt.27csb@licet.ac.in" && request.auth.token.email_verified == true)
+        );
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /places/{placeId} {
+      allow read: if true; // Publicly readable for navigation
+      allow create, update: if isAdmin() && isValidPlace(request.resource.data);
+      allow delete: if isAdmin();
+
+      match /feedback/{feedbackId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && isValidFeedback(request.resource.data);
+        allow update, delete: if isOwner(resource.data.userId) || isAdmin();
+      }
+
+      match /issues/{issueId} {
+        allow read: if true; // Make issues public so users know what's broken
+        allow create: if isAuthenticated() && isValidIssue(request.resource.data);
+        allow update: if isOwner(resource.data.userId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && (request.resource.data.role == 'user' || isAdmin());
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
